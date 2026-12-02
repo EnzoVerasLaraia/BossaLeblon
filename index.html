@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!-- =========================================================
+       BOSSA LEBLON — Landing page de apartamentos por temporada
+       Estrutura: index.html (marcação) · css/style.css (visual)
+                  js/imoveis.js (DADOS — edite aqui) · js/main.js (lógica)
+       ========================================================= -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Bossa Leblon · Apartamentos por temporada no Leblon</title>
+  <meta name="description" content="Apartamentos mobiliados por temporada no Leblon, Rio de Janeiro. Escolha o imóvel e reserve direto pelo WhatsApp.">
+  <meta name="theme-color" content="#0B172A">
+
+  <!-- Compartilhamento (WhatsApp, Instagram, LinkedIn…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Bossa Leblon · Apartamentos por temporada no Leblon">
+  <meta property="og:description" content="Escolha o apartamento e reserve direto pelo WhatsApp.">
+  <meta property="og:image" content="img/logo-azul.png">
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <!-- Fonte: Hanken Grotesk — grotesca leve + bold, igual ao contraste do logo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500;600;700;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Marca que o JS está ativo antes da pintura (mostra o preloader) -->
+  <script>document.documentElement.classList.add("js", "carregando");</script>
+</head>
+
+<body>
+  <!-- =========================================================
+       PRELOADER
+       Fundo azul com o padrão de ondas do calçadão e o logo
+       se preenchendo de 0 a 100%. Controlado por js/main.js.
+       ========================================================= -->
+  <div class="preload" data-preload role="progressbar" aria-label="Carregando o site" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="preload__marca">
+      <img class="preload__logo preload__logo--fundo" src="img/logo-branca.png" alt="" width="640" height="411">
+      <img class="preload__logo preload__logo--cheio" src="img/logo-branca.png" alt="" width="640" height="411">
+    </div>
+    <p class="preload__pct"><span data-preload-pct>0</span>%</p>
+  </div>
+
+  <!-- Link de acessibilidade: pula direto para o conteúdo -->
+  <a class="skip" href="#imoveis">Pular para os imóveis</a>
+
+  <!-- =========================================================
+       CABEÇALHO
+       Fica transparente sobre o hero (azul) e vira branco ao rolar.
+       ========================================================= -->
+  <header class="topo" data-topo>
+    <div class="wrap topo__linha">
+      <a class="topo__marca" href="#inicio" aria-label="Bossa Leblon, voltar ao início">
+        <img class="topo__logo topo__logo--branca" src="img/horizontal-branca.png" alt="Bossa Leblon" width="4822" height="1215">
+        <img class="topo__logo topo__logo--azul"   src="img/horizontal-azul.png"   alt="" width="4822" height="1215" aria-hidden="true">
+      </a>
+
+      <nav class="menu" id="menu" aria-label="Principal">
+        <a class="menu__link" href="#imoveis">Imóveis</a>
+        <a class="menu__link" href="#localizacao">Localização</a>
+        <a class="menu__link" href="#reservar">Como reservar</a>
+        <a class="btn btn--claro menu__cta" href="#" data-whats-geral>
+          <svg class="ico" aria-hidden="true"><use href="#i-whats"/></svg>
+          Falar no WhatsApp
+        </a>
+      </nav>
+
+      <!-- Botão do menu no celular -->
+      <button class="topo__burger" type="button" aria-controls="menu" aria-expanded="false" data-burger>
+        <span class="sr">Abrir menu</span>
+        <span class="burger" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- =========================================================
+         HERO
+         Camadas (de trás para frente):
+           1. Texto + botão, centralizados.
+           2. Faixa de fotos em loop (esquerda → direita).
+           3. Ondas na base.
+         ========================================================= -->
+    <section class="hero" id="inicio">
+
+      <div class="hero__conteudo">
+        <div class="wrap hero__texto">
+          <p class="hero__tag">Apartamentos para Hospedagem</p>
+          <!-- Escrito em caixa normal; o CSS põe em CAIXA ALTA
+               (leitores de tela não soletram letra por letra) -->
+          <h1 class="hero__titulo">Viva o Rio de Janeiro em uma experiência carioca autêntica</h1>
+          <p class="hero__sub">
+            Seja a negócios, lazer ou uma temporada estendida,
+            encontrar o lugar ideal faz toda a diferença na sua viagem.
+          </p>
+          <div class="hero__acoes">
+            <a class="btn btn--claro btn--grande" href="#imoveis">
+              Conhecer os apartamentos
+              <svg class="ico ico--seta" aria-hidden="true"><use href="#i-seta"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- FAIXA DE FOTOS em loop infinito.
+             Para trocar/adicionar fotos: coloque o arquivo em
+             img/img-hero/web/ (recorte 4:5, ~480×600 px) e adicione um <li>.
+             O JS duplica a lista sozinho para o loop não ter emenda. -->
+        <div class="hero__fotos">
+          <ul class="hero__trilho" data-fotos-trilho aria-label="Fotos do Rio de Janeiro">
+            <li class="hero__foto"><img src="img/img-hero/web/luis-diego-aguilar-DEnsSdJHVkk-unsplash.jpg" alt="Calçadão de ondas visto do alto, entre coqueiros" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/agustin-diaz-gargiulo-7F65HDP0-E0-unsplash.jpg" alt="Pão de Açúcar e a Baía de Guanabara vistos do alto" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/gabrielle-meschini-7Fk-4bv0KMY-unsplash.jpg" alt="Guarda-sol laranja e cadeira na areia da praia" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/raphael-nogueira-CErddu-JwKw-unsplash.jpg" alt="Cristo Redentor entre montanhas na névoa" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/thales-botelho-de-sousa-9e0dAX1bUsA-unsplash.jpg" alt="Escadaria Selarón com azulejos coloridos" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/raphael-nogueira-d7gjwpfNjOk-unsplash.jpg" alt="Onda quebrando no mar, com morros ao fundo" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/davi-costa-cG2JQnPfmAw-unsplash.jpg" alt="Bondinho do Pão de Açúcar ao pôr do sol" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/mauro-lima-eOhs5ZoJLW4-unsplash.jpg" alt="Bonde amarelo de Santa Teresa" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/raphael-nogueira-NPNV1dmRlMo-unsplash.jpg" alt="Praia cheia de guarda-sóis vista de cima" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/mauro-lima-9I-AcejoK34-unsplash.jpg" alt="Fachada do Theatro Municipal" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/antonio-pires--cX3smDJ1uc-unsplash.jpg" alt="Praia entre morros verdes e mar azul" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/washington-oliveira-4UpColGlHHw-unsplash.jpg" alt="Estrutura branca do Museu do Amanhã contra o céu" width="480" height="600" decoding="async"></li>
+            <li class="hero__foto"><img src="img/img-hero/web/marcos-paulo-prado-BT4uwK-NZrY-unsplash.jpg" alt="Veleiros ancorados diante do Pão de Açúcar" width="480" height="600" decoding="async"></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Ondas animadas na base do hero: 3 camadas em tons de azul
+           que se movem em velocidades diferentes + a última, branca,
+           que funde com a seção seguinte. -->
+      <svg class="hero__ondas" viewBox="0 24 150 28" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <path id="onda" d="M-160 44c30 0 58-18 88-18s58 18 88 18 58-18 88-18 58 18 88 18v44h-352z"/>
+        </defs>
+        <g class="hero__ondas-camadas">
+          <use href="#onda" x="48" y="0" class="onda onda--1"/>
+          <use href="#onda" x="48" y="3" class="onda onda--2"/>
+          <use href="#onda" x="48" y="5" class="onda onda--3"/>
+          <use href="#onda" x="48" y="7" class="onda onda--4"/>
+        </g>
+      </svg>
+    </section>
+
+    <!-- =========================================================
+         IMÓVEIS
+         Os cards são gerados pelo JS a partir de js/imoveis.js
+         ========================================================= -->
+    <section class="secao" id="imoveis" aria-labelledby="t-imoveis">
+      <div class="wrap">
+        <div class="cabeca">
+          <h2 class="titulo-2" id="t-imoveis">Escolha seu apartamento</h2>
+
+          <!-- Filtro por número de hóspedes -->
+          <div class="filtro" role="group" aria-label="Filtrar por número de hóspedes">
+            <span class="filtro__rotulo">Hóspedes</span>
+            <button class="filtro__opcao" type="button" data-filtro="0" aria-pressed="true">Todos</button>
+            <button class="filtro__opcao" type="button" data-filtro="2" aria-pressed="false">2+</button>
+            <button class="filtro__opcao" type="button" data-filtro="4" aria-pressed="false">4+</button>
+            <button class="filtro__opcao" type="button" data-filtro="6" aria-pressed="false">6+</button>
+          </div>
+        </div>
+
+        <ul class="grade" data-grade aria-live="polite"></ul>
+
+        <!-- Estado vazio do filtro -->
+        <div class="vazio" data-vazio hidden>
+          <p>Nenhum apartamento recebe esse número de hóspedes sozinho.</p>
+          <a class="link-seta" href="#" data-whats-geral data-msg="grupo">
+            Pergunte pelo WhatsApp sobre dois apartamentos juntos
+            <svg class="ico ico--seta" aria-hidden="true"><use href="#i-seta"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         LOCALIZAÇÃO — mapa ilustrado do Leblon com os imóveis
+         ========================================================= -->
+    <section class="secao secao--areia" id="localizacao" aria-labelledby="t-local">
+      <div class="wrap local">
+        <div class="local__texto">
+          <h2 class="titulo-2" id="t-local">Todos no Leblon, perto da praia</h2>
+          <p class="texto-suave">
+            Entre a praia, a Lagoa e a Rua Dias Ferreira. Toque em um endereço
+            para ver o apartamento.
+          </p>
+          <ol class="local__lista" data-lista-mapa></ol>
+        </div>
+
+        <figure class="mapa">
+          <svg class="mapa__svg" viewBox="0 0 1000 640" role="img" aria-labelledby="t-mapa" data-mapa>
+            <title id="t-mapa">Mapa ilustrado do Leblon com a localização dos apartamentos</title>
+
+            <!-- Mar -->
+            <path class="mapa__mar" d="M0 520 C 220 506 420 500 620 490 C 780 482 900 474 1000 470 L1000 640 L0 640 Z"/>
+            <!-- Faixa de areia -->
+            <path class="mapa__areia" d="M0 520 C 220 506 420 500 620 490 C 780 482 900 474 1000 470 L1000 452 C 900 456 780 464 620 472 C 420 482 220 488 40 500 Z"/>
+            <!-- Lagoa Rodrigo de Freitas -->
+            <path class="mapa__mar" d="M690 0 L1000 0 L1000 150 C 940 168 860 150 800 118 C 750 92 708 54 690 0 Z"/>
+            <!-- Morro Dois Irmãos (o traço do logo, em miniatura) -->
+            <g class="mapa__morro">
+              <path d="M0 470 C 40 440 70 380 100 330 C 130 286 150 270 168 270 C 186 270 200 300 212 340"/>
+              <path d="M150 470 C 170 420 200 372 236 372 C 268 372 286 410 300 470"/>
+            </g>
+            <!-- Canal do Jardim de Alah (divisa com Ipanema) -->
+            <path class="mapa__canal" d="M930 462 C 926 380 918 260 905 150"/>
+
+            <!-- Ruas (paralelas à praia e transversais) -->
+            <g class="mapa__ruas">
+              <path d="M300 488 C 500 476 700 466 920 456"/>   <!-- Av. Delfim Moreira -->
+              <path d="M300 404 C 500 396 700 388 914 380"/>   <!-- Av. General San Martin -->
+              <path d="M290 322 C 500 314 700 308 910 300"/>   <!-- Av. Ataulfo de Paiva -->
+              <path d="M330 230 C 520 222 700 210 900 190"/>   <!-- Rua Dias Ferreira / Afrânio -->
+              <path d="M380 488 L360 160"/>
+              <path d="M480 482 L470 180"/>
+              <path d="M580 478 L585 176"/>                    <!-- Av. Bartolomeu Mitre -->
+              <path d="M690 472 L700 170"/>
+              <path d="M800 466 L812 150"/>
+            </g>
+
+            <!-- Nomes de referência -->
+            <g class="mapa__nomes">
+              <text x="560" y="575">Praia do Leblon</text>
+              <text x="860" y="70">Lagoa</text>
+              <text x="40" y="250">Morro Dois Irmãos</text>
+              <text x="945" y="330" transform="rotate(-86 945 330)">Jardim de Alah</text>
+              <text class="mapa__rua" x="610" y="446">Av. Delfim Moreira</text>
+              <text class="mapa__rua" x="610" y="300">Av. Ataulfo de Paiva</text>
+              <text class="mapa__rua" x="604" y="150" transform="rotate(-90 604 150)">Bartolomeu Mitre</text>
+            </g>
+
+            <!-- Pinos dos imóveis (gerados pelo JS) -->
+            <g data-pinos></g>
+          </svg>
+        </figure>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         COMO RESERVAR — a sequência importa, por isso é numerada
+         ========================================================= -->
+    <section class="secao" id="reservar" aria-labelledby="t-reservar">
+      <div class="wrap">
+        <div class="cabeca">
+          <h2 class="titulo-2" id="t-reservar">Reserva direto com quem cuida do imóvel</h2>
+        </div>
+
+        <ol class="passos">
+          <li class="passo">
+            <span class="passo__n" aria-hidden="true">1</span>
+            <h3 class="passo__titulo">Escolha o apartamento</h3>
+            <p class="texto-suave">Veja fotos, comodidades e onde fica. Se quiser, marque as datas e o número de hóspedes.</p>
+          </li>
+          <li class="passo">
+            <span class="passo__n" aria-hidden="true">2</span>
+            <h3 class="passo__titulo">Envie a mensagem pronta</h3>
+            <p class="texto-suave">O WhatsApp abre com o nome do imóvel e o seu período já escritos. É só enviar.</p>
+          </li>
+          <li class="passo">
+            <span class="passo__n" aria-hidden="true">3</span>
+            <h3 class="passo__titulo">Receba valores e confirme</h3>
+            <p class="texto-suave">A gente responde com disponibilidade, valor total e as instruções para a chegada.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         FECHAMENTO — chamada final (faixa azul da marca)
+         ========================================================= -->
+    <section class="fecho" aria-labelledby="t-fecho">
+      <div class="wrap fecho__linha">
+        <h2 class="fecho__titulo" id="t-fecho">Ficou com alguma dúvida sobre os apartamentos?</h2>
+        <a class="btn btn--claro btn--grande" href="#" data-whats-geral>
+          <svg class="ico" aria-hidden="true"><use href="#i-whats"/></svg>
+          Conversar no WhatsApp
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       RODAPÉ
+       ========================================================= -->
+  <footer class="rodape">
+    <div class="wrap rodape__grade">
+      <img class="rodape__logo" src="img/logo-branca.png" alt="Bossa Leblon" width="640" height="411" loading="lazy">
+
+      <nav class="rodape__col" aria-label="Rodapé">
+        <a href="#imoveis">Imóveis</a>
+        <a href="#localizacao">Localização</a>
+        <a href="#reservar">Como reservar</a>
+      </nav>
+
+      <div class="rodape__col">
+        <a href="#" data-whats-geral>WhatsApp <span data-whats-texto></span></a>
+        <a href="#" data-instagram target="_blank" rel="noopener">Instagram</a>
+        <span>Leblon, Rio de Janeiro</span>
+      </div>
+    </div>
+    <div class="wrap rodape__legal">
+      <span>© <span data-ano></span> Bossa Leblon</span>
+    </div>
+  </footer>
+
+  <!-- Barra fixa do celular: aparece depois que o botão do hero sai da tela -->
+  <div class="barra-celular" data-barra hidden>
+    <a class="btn btn--escuro btn--cheio" href="#" data-whats-geral>
+      <svg class="ico" aria-hidden="true"><use href="#i-whats"/></svg>
+      Falar no WhatsApp
+    </a>
+  </div>
+
+  <!-- =========================================================
+       FICHA DO IMÓVEL (modal)
+       Preenchida pelo JS. No celular abre como uma gaveta de baixo.
+       ========================================================= -->
+  <dialog class="ficha" data-ficha aria-labelledby="ficha-titulo">
+    <div class="ficha__caixa">
+      <button class="ficha__fechar" type="button" data-fechar aria-label="Fechar">
+        <svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+
+      <!-- Galeria (rolagem lateral com snap) -->
+      <div class="galeria">
+        <div class="galeria__trilho" data-galeria tabindex="0" aria-label="Fotos do apartamento"></div>
+        <div class="galeria__controles">
+          <button class="galeria__btn" type="button" data-galeria-ant aria-label="Foto anterior">
+            <svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg>
+          </button>
+          <span class="galeria__contador" data-galeria-contador>1 / 1</span>
+          <button class="galeria__btn" type="button" data-galeria-prox aria-label="Próxima foto">
+            <svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="ficha__info">
+        <h2 class="ficha__titulo" id="ficha-titulo" data-f-nome tabindex="-1" autofocus></h2>
+        <p class="ficha__endereco" data-f-endereco></p>
+        <ul class="fatos" data-f-fatos></ul>
+        <p class="ficha__descricao" data-f-descricao></p>
+
+        <h3 class="ficha__sub">O que tem no apartamento</h3>
+        <ul class="comodidades" data-f-comodidades></ul>
+
+        <a class="link-seta" href="#" target="_blank" rel="noopener" data-f-mapa>
+          Ver no Google Maps
+          <svg class="ico ico--seta" aria-hidden="true"><use href="#i-seta"/></svg>
+        </a>
+
+        <!-- Pedido de reserva → vira a mensagem do WhatsApp -->
+        <form class="pedido" data-pedido novalidate>
+          <h3 class="ficha__sub">Consultar datas</h3>
+          <div class="pedido__linha">
+            <label class="campo">
+              <span class="campo__rotulo">Entrada</span>
+              <input class="campo__input" type="date" name="entrada" data-entrada>
+            </label>
+            <label class="campo">
+              <span class="campo__rotulo">Saída</span>
+              <input class="campo__input" type="date" name="saida" data-saida aria-describedby="erro-saida">
+            </label>
+          </div>
+          <p class="campo__erro" id="erro-saida" data-erro hidden></p>
+
+          <label class="campo">
+            <span class="campo__rotulo">Hóspedes</span>
+            <select class="campo__input" name="hospedes" data-hospedes></select>
+          </label>
+
+          <!-- É um link (não um botão de envio): o href é atualizado a cada
+               mudança no formulário, então funciona em qualquer navegador -->
+          <a class="btn btn--escuro btn--cheio btn--grande" href="#" target="_blank" rel="noopener" data-enviar>
+            <svg class="ico" aria-hidden="true"><use href="#i-whats"/></svg>
+            Enviar pelo WhatsApp
+          </a>
+          <p class="pedido__nota" data-noites>Sem compromisso: você recebe disponibilidade e valores.</p>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       ÍCONES (sprite SVG — traço único de 1.6px, mesmo peso em tudo)
+       ========================================================= -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pessoas" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.2a3 3 0 010 5.6M17.5 14.4c1.6.7 2.6 2.2 3 4.6"/></g></symbol>
+    <symbol id="i-cama" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6M3 14h18v4M21 14v-2.5A2.5 2.5 0 0018.5 9H11v5"/><circle cx="7" cy="11" r="1.8"/></g></symbol>
+    <symbol id="i-banho" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16v2a5 5 0 01-5 5H9a5 5 0 01-5-5v-2zM6 12V6a2 2 0 013.6-1.2M7 19l-1 2M17 19l1 2"/></g></symbol>
+    <symbol id="i-onda" viewBox="0 0 24 24"><path d="M2 14c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18.5c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M12 4v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-area" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h5V4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-whats" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2a9.7 9.7 0 00-8.3 14.8L2.3 21.8l4.9-1.3A9.7 9.7 0 1012 2.2zm0 17.7a8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1112 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 01-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 00-.7.3 2.8 2.8 0 00-.9 2.1 4.9 4.9 0 001 2.6 11.2 11.2 0 004.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 001.7-1.2 2.1 2.1 0 00.2-1.2c-.1-.2-.3-.2-.5-.3z"/></symbol>
+  </svg>
+
+  <!-- Dados primeiro, lógica depois -->
+  <script src="js/imoveis.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

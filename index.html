@@ -179,64 +179,39 @@
     </section>
 
     <!-- =========================================================
-         LOCALIZAÇÃO — mapa ilustrado do Leblon com os imóveis
+         LOCALIZAÇÃO — Google Maps navegável + lista dos imóveis
+         Escolha um apartamento na lista: o mapa vai até a rua dele
+         e aparecem os pontos de referência por perto (cada um
+         também leva o mapa até lá). Dados em js/imoveis.js.
          ========================================================= -->
     <section class="secao secao--areia" id="localizacao" aria-labelledby="t-local">
       <div class="wrap local">
         <div class="local__texto">
           <h2 class="titulo-2" id="t-local">Todos no Leblon, perto da praia</h2>
           <p class="texto-suave">
-            Entre a praia, a Lagoa e a Rua Dias Ferreira. Toque em um endereço
-            para ver o apartamento.
+            Escolha um apartamento para ver a rua no mapa e os pontos de
+            referência por perto. Arraste e dê zoom à vontade.
           </p>
           <ol class="local__lista" data-lista-mapa></ol>
         </div>
 
         <figure class="mapa">
-          <svg class="mapa__svg" viewBox="0 0 1000 640" role="img" aria-labelledby="t-mapa" data-mapa>
-            <title id="t-mapa">Mapa ilustrado do Leblon com a localização dos apartamentos</title>
-
-            <!-- Mar -->
-            <path class="mapa__mar" d="M0 520 C 220 506 420 500 620 490 C 780 482 900 474 1000 470 L1000 640 L0 640 Z"/>
-            <!-- Faixa de areia -->
-            <path class="mapa__areia" d="M0 520 C 220 506 420 500 620 490 C 780 482 900 474 1000 470 L1000 452 C 900 456 780 464 620 472 C 420 482 220 488 40 500 Z"/>
-            <!-- Lagoa Rodrigo de Freitas -->
-            <path class="mapa__mar" d="M690 0 L1000 0 L1000 150 C 940 168 860 150 800 118 C 750 92 708 54 690 0 Z"/>
-            <!-- Morro Dois Irmãos (o traço do logo, em miniatura) -->
-            <g class="mapa__morro">
-              <path d="M0 470 C 40 440 70 380 100 330 C 130 286 150 270 168 270 C 186 270 200 300 212 340"/>
-              <path d="M150 470 C 170 420 200 372 236 372 C 268 372 286 410 300 470"/>
-            </g>
-            <!-- Canal do Jardim de Alah (divisa com Ipanema) -->
-            <path class="mapa__canal" d="M930 462 C 926 380 918 260 905 150"/>
-
-            <!-- Ruas (paralelas à praia e transversais) -->
-            <g class="mapa__ruas">
-              <path d="M300 488 C 500 476 700 466 920 456"/>   <!-- Av. Delfim Moreira -->
-              <path d="M300 404 C 500 396 700 388 914 380"/>   <!-- Av. General San Martin -->
-              <path d="M290 322 C 500 314 700 308 910 300"/>   <!-- Av. Ataulfo de Paiva -->
-              <path d="M330 230 C 520 222 700 210 900 190"/>   <!-- Rua Dias Ferreira / Afrânio -->
-              <path d="M380 488 L360 160"/>
-              <path d="M480 482 L470 180"/>
-              <path d="M580 478 L585 176"/>                    <!-- Av. Bartolomeu Mitre -->
-              <path d="M690 472 L700 170"/>
-              <path d="M800 466 L812 150"/>
-            </g>
-
-            <!-- Nomes de referência -->
-            <g class="mapa__nomes">
-              <text x="560" y="575">Praia do Leblon</text>
-              <text x="860" y="70">Lagoa</text>
-              <text x="40" y="250">Morro Dois Irmãos</text>
-              <text x="945" y="330" transform="rotate(-86 945 330)">Jardim de Alah</text>
-              <text class="mapa__rua" x="610" y="446">Av. Delfim Moreira</text>
-              <text class="mapa__rua" x="610" y="300">Av. Ataulfo de Paiva</text>
-              <text class="mapa__rua" x="604" y="150" transform="rotate(-90 604 150)">Bartolomeu Mitre</text>
-            </g>
-
-            <!-- Pinos dos imóveis (gerados pelo JS) -->
-            <g data-pinos></g>
-          </svg>
+          <div class="mapa__moldura">
+            <iframe class="mapa__frame" data-mapa-frame
+                    title="Mapa do Leblon no Google Maps"
+                    src="https://maps.google.com/maps?q=Leblon%2C%20Rio%20de%20Janeiro&amp;z=15&amp;hl=pt-BR&amp;output=embed"
+                    loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+          </div>
+          <figcaption class="mapa__legenda">
+            <span class="mapa__atual">
+              <svg class="ico" aria-hidden="true"><use href="#i-pino"/></svg>
+              <span data-mapa-rotulo aria-live="polite">Leblon, Rio de Janeiro</span>
+            </span>
+            <a class="link-seta mapa__abrir" href="https://www.google.com/maps/search/?api=1&amp;query=Leblon%2C%20Rio%20de%20Janeiro" target="_blank" rel="noopener" data-mapa-abrir>
+              Abrir no Google Maps
+              <svg class="ico ico--seta" aria-hidden="true"><use href="#i-seta"/></svg>
+            </a>
+          </figcaption>
         </figure>
       </div>
     </section>
@@ -299,7 +274,8 @@
 
       <div class="rodape__col">
         <a href="#" data-whats-geral>WhatsApp <span data-whats-texto></span></a>
-        <a href="#" data-instagram target="_blank" rel="noopener">Instagram</a>
+        <a href="#" data-instagram target="_blank" rel="noopener">Instagram <span data-instagram-texto></span></a>
+        <a href="#" data-email></a>
         <span>Leblon, Rio de Janeiro</span>
       </div>
     </div>
@@ -328,7 +304,7 @@
 
       <!-- Galeria (rolagem lateral com snap) -->
       <div class="galeria">
-        <div class="galeria__trilho" data-galeria tabindex="0" aria-label="Fotos do apartamento"></div>
+        <div class="galeria__trilho" data-galeria tabindex="0" aria-label="Fotos e vídeos do apartamento"></div>
         <div class="galeria__controles">
           <button class="galeria__btn" type="button" data-galeria-ant aria-label="Foto anterior">
             <svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg>
@@ -349,39 +325,92 @@
         <h3 class="ficha__sub">O que tem no apartamento</h3>
         <ul class="comodidades" data-f-comodidades></ul>
 
+        <h3 class="ficha__sub">Pontos de referência</h3>
+        <ul class="refs-ficha" data-f-refs></ul>
+
         <a class="link-seta" href="#" target="_blank" rel="noopener" data-f-mapa>
           Ver no Google Maps
           <svg class="ico ico--seta" aria-hidden="true"><use href="#i-seta"/></svg>
         </a>
 
-        <!-- Pedido de reserva → vira a mensagem do WhatsApp -->
-        <form class="pedido" data-pedido novalidate>
-          <h3 class="ficha__sub">Consultar datas</h3>
-          <div class="pedido__linha">
-            <label class="campo">
-              <span class="campo__rotulo">Entrada</span>
-              <input class="campo__input" type="date" name="entrada" data-entrada>
-            </label>
-            <label class="campo">
-              <span class="campo__rotulo">Saída</span>
-              <input class="campo__input" type="date" name="saida" data-saida aria-describedby="erro-saida">
-            </label>
-          </div>
-          <p class="campo__erro" id="erro-saida" data-erro hidden></p>
+        <!-- Pedido de reserva → vira a mensagem do WhatsApp.
+             As datas são escolhidas num calendário próprio (entrada → saída
+             no mesmo calendário). As datas escolhidas continuam ao trocar
+             de apartamento. Lógica em js/main.js ("Calendário"). -->
+        <div class="pedido" role="group" aria-labelledby="t-pedido">
+          <h3 class="ficha__sub" id="t-pedido">Consultar datas</h3>
 
-          <label class="campo">
-            <span class="campo__rotulo">Hóspedes</span>
-            <select class="campo__input" name="hospedes" data-hospedes></select>
-          </label>
+          <!-- Entrada | Saída: cada metade abre o calendário logo abaixo -->
+          <div class="datas">
+            <button class="datas__campo" type="button" data-campo-data="entrada" aria-expanded="false" aria-controls="calendario">
+              <span class="pedido__rotulo">Entrada</span>
+              <span class="datas__valor is-vazio" data-valor-entrada>Adicionar data</span>
+            </button>
+            <button class="datas__campo" type="button" data-campo-data="saida" aria-expanded="false" aria-controls="calendario">
+              <span class="pedido__rotulo">Saída</span>
+              <span class="datas__valor is-vazio" data-valor-saida>Adicionar data</span>
+            </button>
+          </div>
+
+          <!-- Calendário: os dias são montados pelo JS -->
+          <div class="calendario" id="calendario" data-calendario hidden>
+            <div class="calendario__topo">
+              <button class="calendario__nav calendario__nav--ant" type="button" data-cal-ant aria-label="Mês anterior">
+                <svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg>
+              </button>
+              <p class="calendario__mes" id="cal-mes" data-cal-mes aria-live="polite"></p>
+              <button class="calendario__nav" type="button" data-cal-prox aria-label="Próximo mês">
+                <svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg>
+              </button>
+            </div>
+            <table class="calendario__grade" role="grid" aria-labelledby="cal-mes">
+              <thead>
+                <tr>
+                  <th scope="col" abbr="domingo">dom</th>
+                  <th scope="col" abbr="segunda-feira">seg</th>
+                  <th scope="col" abbr="terça-feira">ter</th>
+                  <th scope="col" abbr="quarta-feira">qua</th>
+                  <th scope="col" abbr="quinta-feira">qui</th>
+                  <th scope="col" abbr="sexta-feira">sex</th>
+                  <th scope="col" abbr="sábado">sáb</th>
+                </tr>
+              </thead>
+              <tbody data-cal-dias></tbody>
+            </table>
+            <div class="calendario__rodape">
+              <p class="calendario__dica" data-cal-dica aria-live="polite"></p>
+              <div class="calendario__acoes">
+                <button class="calendario__acao" type="button" data-cal-limpar>Limpar</button>
+                <button class="calendario__acao calendario__acao--forte" type="button" data-cal-fechar>Fechar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hóspedes: menos / mais -->
+          <div class="hospedes">
+            <div class="hospedes__texto">
+              <span class="pedido__rotulo" id="rot-hospedes">Hóspedes</span>
+              <span class="hospedes__max" data-hosp-max></span>
+            </div>
+            <div class="stepper" role="group" aria-labelledby="rot-hospedes">
+              <button class="stepper__btn" type="button" data-hosp-menos aria-label="Remover um hóspede">
+                <svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>
+              </button>
+              <output class="stepper__valor" data-hosp-valor>2</output>
+              <button class="stepper__btn" type="button" data-hosp-mais aria-label="Adicionar um hóspede">
+                <svg class="ico" aria-hidden="true"><use href="#i-mais"/></svg>
+              </button>
+            </div>
+          </div>
 
           <!-- É um link (não um botão de envio): o href é atualizado a cada
-               mudança no formulário, então funciona em qualquer navegador -->
+               mudança, então funciona em qualquer navegador -->
           <a class="btn btn--escuro btn--cheio btn--grande" href="#" target="_blank" rel="noopener" data-enviar>
             <svg class="ico" aria-hidden="true"><use href="#i-whats"/></svg>
             Enviar pelo WhatsApp
           </a>
           <p class="pedido__nota" data-noites>Sem compromisso: você recebe disponibilidade e valores.</p>
-        </form>
+        </div>
       </div>
     </div>
   </dialog>
@@ -398,7 +427,12 @@
     <symbol id="i-banho" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16v2a5 5 0 01-5 5H9a5 5 0 01-5-5v-2zM6 12V6a2 2 0 013.6-1.2M7 19l-1 2M17 19l1 2"/></g></symbol>
     <symbol id="i-onda" viewBox="0 0 24 24"><path d="M2 14c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18.5c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M12 4v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-area" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h5V4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
-    <symbol id="i-whats" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2a9.7 9.7 0 00-8.3 14.8L2.3 21.8l4.9-1.3A9.7 9.7 0 1012 2.2zm0 17.7a8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1112 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 01-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 00-.7.3 2.8 2.8 0 00-.9 2.1 4.9 4.9 0 001 2.6 11.2 11.2 0 004.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 001.7-1.2 2.1 2.1 0 00.2-1.2c-.1-.2-.3-.2-.5-.3z"/></symbol>
+    <symbol id="i-pino" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></g></symbol>
+    <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-play"viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7.5 5h3v14h-3zM13.5 5h3v14h-3z" fill="currentColor"/></symbol>
+    <symbol id="i-whats"viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2a9.7 9.7 0 00-8.3 14.8L2.3 21.8l4.9-1.3A9.7 9.7 0 1012 2.2zm0 17.7a8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1112 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 01-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 00-.7.3 2.8 2.8 0 00-.9 2.1 4.9 4.9 0 001 2.6 11.2 11.2 0 004.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 001.7-1.2 2.1 2.1 0 00.2-1.2c-.1-.2-.3-.2-.5-.3z"/></symbol>
   </svg>
 
   <!-- Dados primeiro, lógica depois -->

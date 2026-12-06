@@ -1,0 +1,4 @@
+# Material bruto do cadastro dos apartamentos: fotos e vídeos originais,
+# o PDF e os .txt com as informações. O site usa só as versões tratadas
+# em img/imoveis/. Para versionar também o bruto, apague a linha abaixo.
+img/aptos/

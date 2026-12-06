@@ -111,8 +111,9 @@
   }
 
   /* Slide da galeria da ficha. Todas as mídias ocupam o MESMO quadro:
-     a foto aparece inteira (sem corte, seja vertical ou horizontal)
-     e o espaço que sobra é preenchido com uma cópia dela desfocada. */
+     a foto aparece inteira (sem corte) e o espaço que sobra é
+     preenchido com uma cópia dela desfocada. No celular, as fotos
+     horizontais preenchem o quadro todo (ver marcarOrientacao). */
   function slideFotoHTML(src, alt, indice, lazy) {
     return `
       <div class="midia">
@@ -414,6 +415,7 @@
     if (!slides.length) slides.push(`<div class="midia">${fotoVazia(n)}</div>`);
     trilho.innerHTML = slides.join("");
     $$("video", trilho).forEach(prepararVideo);
+    $$(".midia", trilho).forEach(marcarOrientacao);
 
     // Pedido: as datas já escolhidas continuam (comparar apartamentos
     // para a mesma viagem); hóspedes respeitam o máximo deste imóvel
@@ -527,6 +529,21 @@
         else v.pause();
       });
     }
+  }
+
+  /* Marca as mídias horizontais (mais largas que altas) com
+     .midia--horizontal: no celular elas preenchem o quadro inteiro
+     da galeria. Só dá para saber o tamanho real depois de carregar. */
+  function marcarOrientacao(slide) {
+    const m = $("img:not(.midia__fundo), video", slide);
+    if (!m) return;
+    const marcar = () => {
+      const w = m.naturalWidth || m.videoWidth;
+      const h = m.naturalHeight || m.videoHeight;
+      if (w && h) slide.classList.toggle("midia--horizontal", w > h);
+    };
+    m.addEventListener(m.tagName === "VIDEO" ? "loadedmetadata" : "load", marcar);
+    marcar(); // já carregada (cache)
   }
 
   /* ---------- Vídeos da galeria ---------- */

@@ -805,14 +805,21 @@ html.carregando { overflow: hidden; }
 /* ---------- Galeria ----------
    Um quadro só, do mesmo tamanho para todas as fotos e vídeos:
    a mídia aparece inteira (contain) e o espaço que sobra recebe
-   uma cópia desfocada da própria foto. */
-.galeria { position: relative; background: var(--azul); min-height: 320px; }
+   uma cópia desfocada da própria foto. No celular as horizontais
+   preenchem o quadro (ver .midia--horizontal em RESPONSIVO).
+   O trilho é absoluto (inset: 0): o tamanho da galeria vem só dela
+   (coluna no desktop, aspect-ratio no celular), nunca das fotos, e
+   o overflow: hidden impede qualquer mídia de vazar sobre o texto. */
+.galeria { position: relative; overflow: hidden; background: var(--azul); min-height: 320px; }
 .galeria__trilho {
-  display: flex; height: 100%;
+  position: absolute; inset: 0;
+  display: flex;
   overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
   scrollbar-width: none;
 }
 .galeria__trilho::-webkit-scrollbar { display: none; }
+/* Foco de teclado por dentro do quadro (por fora seria cortado) */
+.galeria__trilho:focus-visible { outline-color: var(--branco); outline-offset: -3px; }
 .galeria__trilho > * { flex: 0 0 100%; scroll-snap-align: start; position: relative; }
 
 .midia { position: relative; overflow: hidden; background: var(--azul); }
@@ -1079,9 +1086,18 @@ html.carregando { overflow: hidden; }
   .local { grid-template-columns: 1fr; }
   .local__texto { order: 2; }
   .mapa { position: relative; top: auto; }
-  .ficha__caixa { height: auto; grid-template-columns: 1fr; grid-template-rows: none; overflow-y: auto; overscroll-behavior: contain; }
+  /* Ficha empilhada (galeria em cima, informações embaixo) em bloco
+     simples, não em grid: no Safari/iOS a linha do grid com a galeria
+     (aspect-ratio) ficava com altura 0 e a foto cobria o título, o
+     endereço e os primeiros textos. */
+  .ficha__caixa { display: block; height: auto; overflow-y: auto; overscroll-behavior: contain; }
   .galeria { aspect-ratio: 4 / 3; min-height: 0; }
   .ficha__info { overflow: visible; }
+  /* Fotos e vídeos horizontais ocupam o quadro inteiro, sem faixas
+     desfocadas; os verticais continuam inteiros, com o fundo desfocado.
+     A classe é posta pelo JS quando a mídia carrega (marcarOrientacao). */
+  .midia--horizontal > img,
+  .midia--horizontal > .midia__video { object-fit: cover; }
 }
 
 /* Telas grandes (~1440px+; 1400 cobre janelas com borda): o bloco tag → botão ganha respiro em cima

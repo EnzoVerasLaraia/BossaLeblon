@@ -3,8 +3,8 @@
    -------------------------------------------------------------
    Lê os dados de js/imoveis.js (window.BOSSA) e:
      1. Monta os cards dos imóveis e o filtro por hóspedes
-     2. Monta a lista e os pinos do mapa
-     3. Abre a ficha do imóvel (modal) com galeria e formulário
+     2. Monta a lista do mapa (Google Maps) e os pontos de referência
+     3. Abre a ficha do imóvel (modal) com galeria, calendário e hóspedes
      4. Gera os links do WhatsApp com a mensagem já escrita
      5. Cuida do cabeçalho, do menu do celular e da barra fixa
 
@@ -48,12 +48,23 @@
   // Noites entre duas datas ISO
   const noites = (ini, fim) => Math.round((new Date(fim) - new Date(ini)) / 86400000);
 
-  // Hoje no formato ISO (para o min dos campos de data)
-  const hojeISO = () => {
-    const d = new Date();
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(0, 10);
+  // Datas como texto ISO ("2027-01-12"), sempre no fuso de quem visita.
+  // Texto ISO pode ser comparado direto: "2027-01-12" < "2027-01-20".
+  const iso = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const deIso = (s) => {
+    const [a, m, d] = s.split("-").map(Number);
+    return new Date(a, m - 1, d);
   };
+  const somarDias = (s, n) => {
+    const d = deIso(s);
+    d.setDate(d.getDate() + n);
+    return iso(d);
+  };
+  const hojeISO = () => iso(new Date());
+
+  // Usuário pediu menos movimento no sistema?
+  const reduzMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* -----------------------------------------------------------
      MENSAGENS DO WHATSAPP
@@ -93,10 +104,44 @@
     return `<div class="foto-vazia${tom}">${MORRO_SVG}<span>Foto em breve</span></div>`;
   }
 
-  function fotoHTML(src, alt, indice, { lazy = true } = {}) {
+  function fotoHTML(src, alt, indice, { lazy = true, posicao = "" } = {}) {
     if (!src) return fotoVazia(indice);
     return `<img src="${esc(src)}" alt="${esc(alt)}" ${lazy ? 'loading="lazy"' : ""} decoding="async"
-              data-indice="${indice}" width="1600" height="1200">`;
+              data-indice="${indice}" width="1600" height="1200"${posicao ? ` style="object-position:${esc(posicao)}"` : ""}>`;
+  }
+
+  /* Slide da galeria da ficha. Todas as mídias ocupam o MESMO quadro:
+     a foto aparece inteira (sem corte, seja vertical ou horizontal)
+     e o espaço que sobra é preenchido com uma cópia dela desfocada. */
+  function slideFotoHTML(src, alt, indice, lazy) {
+    return `
+      <div class="midia">
+        <img class="midia__fundo" src="${esc(src)}" alt="" aria-hidden="true" ${lazy ? 'loading="lazy"' : ""} decoding="async">
+        ${fotoHTML(src, alt, indice, { lazy })}
+      </div>`;
+  }
+
+  /* Vídeos: sempre sem som (muted, sem controle de volume) e com um
+     botão de velocidade 1× → 1,5× → 2×. Tocam sozinhos quando o slide
+     aparece e pausam quando sai. Toque no vídeo para pausar/continuar. */
+  const VELOCIDADES = [1, 1.5, 2];
+  let velocidade = 1; // a escolha vale para todos os vídeos
+  const velTexto = (v) => `${String(v).replace(".", ",")}×`;
+
+  function slideVideoHTML(src, nome, n, total) {
+    return `
+      <div class="midia midia--video">
+        <video class="midia__video" src="${esc(src)}#t=0.1" muted playsinline loop preload="metadata"
+               disablepictureinpicture aria-label="Vídeo ${n} de ${total} do ${esc(nome)}, sem som"></video>
+        <button class="video__play" type="button" data-video-play aria-label="Reproduzir vídeo">
+          <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>
+        </button>
+        <div class="video__barra">
+          <span class="video__selo">Vídeo · sem som</span>
+          <button class="video__vel" type="button" data-video-vel aria-label="Velocidade do vídeo: ${velTexto(velocidade)}. Toque para acelerar">${velTexto(velocidade)}</button>
+        </div>
+        <span class="video__progresso" aria-hidden="true"><i></i></span>
+      </div>`;
   }
 
   // Troca qualquer <img> que falhar pelo placeholder
@@ -116,24 +161,36 @@
   const grade = $("[data-grade]");
   const vazio = $("[data-vazio]");
 
+  // Campos null não aparecem (ex.: dado ainda não confirmado)
+  const temValor = (v) => v !== null && v !== undefined;
+
   function fatosHTML(im) {
-    const itens = [
-      [ "pessoas", `Até ${plural(im.hospedes, "hóspede")}` ],
-      [ "cama", im.quartos === 0 ? "Studio" : plural(im.quartos, "quarto") ],
-      [ "banho", plural(im.banheiros, "banheiro") ],
-    ];
+    const itens = [];
+    if (temValor(im.hospedes))  itens.push([ "pessoas", `Até ${plural(im.hospedes, "hóspede")}` ]);
+    if (temValor(im.quartos))   itens.push([ "cama", im.quartos === 0 ? "Studio" : plural(im.quartos, im.suites ? "suíte" : "quarto") ]);
+    if (temValor(im.banheiros)) itens.push([ "banho", plural(im.banheiros, "banheiro") ]);
     if (im.area)  itens.push([ "area", `${im.area} m²` ]);
     if (im.praia) itens.push([ "onda", im.praia ]);
     return itens.map(([i, t]) => `<li>${ico(i)}${esc(t)}</li>`).join("");
   }
 
+  // "21 fotos" · "2 fotos · 3 vídeos"
+  function qtdMidia(im) {
+    const f = im.fotos.length;
+    const v = (im.videos || []).length;
+    const partes = [];
+    if (f > 1 || (f && v)) partes.push(plural(f, "foto"));
+    if (v) partes.push(plural(v, "vídeo"));
+    return partes.join(" · ");
+  }
+
   function cardHTML(im, n) {
-    const qtd = im.fotos.length;
+    const qtd = qtdMidia(im);
     return `
       <li class="card" data-id="${esc(im.id)}">
         <a class="card__foto" href="#${esc(im.id)}" aria-label="Ver fotos e detalhes de ${esc(im.nome)}">
-          ${fotoHTML(im.fotos[0], im.nome, n)}
-          ${qtd > 1 ? `<span class="card__qtd">${qtd} fotos</span>` : ""}
+          ${fotoHTML(im.fotos[0], im.nome, n, { posicao: im.capaPosicao })}
+          ${qtd ? `<span class="card__qtd">${qtd}</span>` : ""}
         </a>
         <div class="card__corpo">
           <h3 class="card__titulo">${esc(im.nome)}</h3>
@@ -152,8 +209,11 @@
       </li>`;
   }
 
+  // Imóvel sem número de hóspedes definido conta como "2" no filtro
+  const hospedesFiltro = (im) => (temValor(im.hospedes) ? im.hospedes : 2);
+
   function renderizarCards(minHospedes = 0) {
-    const lista = imoveis.filter((im) => im.hospedes >= minHospedes);
+    const lista = imoveis.filter((im) => hospedesFiltro(im) >= minHospedes);
     grade.innerHTML = lista.map((im) => cardHTML(im, imoveis.indexOf(im))).join("");
     vazio.hidden = lista.length > 0;
   }
@@ -166,7 +226,7 @@
   });
 
   // Esconde opções do filtro que nenhum imóvel atende (ex.: "6+" sem imóvel de 6)
-  const maxHospedes = Math.max(...imoveis.map((im) => im.hospedes));
+  const maxHospedes = Math.max(...imoveis.map(hospedesFiltro));
   $$("[data-filtro]").forEach((b) => {
     if (Number(b.dataset.filtro) > maxHospedes) b.hidden = true;
   });
@@ -208,61 +268,98 @@
   }
 
   /* -----------------------------------------------------------
-     2. MAPA: LISTA + PINOS
+     2. MAPA: GOOGLE MAPS NAVEGÁVEL + LISTA DOS IMÓVEIS
+     O mapa é o Google Maps incorporado (sem chave de API): dá para
+     arrastar, dar zoom e abrir no app. Escolher um apartamento leva
+     o mapa até a rua dele e mostra os pontos de referência; tocar
+     em um ponto leva o mapa até ele.
      ----------------------------------------------------------- */
   const listaMapa = $("[data-lista-mapa]");
-  const pinos = $("[data-pinos]");
-  const SVGNS = "http://www.w3.org/2000/svg";
+  const frameMapa = $("[data-mapa-frame]");
+  const rotuloMapa = $("[data-mapa-rotulo]");
+  const abrirMapa = $("[data-mapa-abrir]");
+
+  const linkEmbed = (busca, zoom = 16) =>
+    `https://maps.google.com/maps?q=${encodeURIComponent(busca)}&z=${zoom}&hl=pt-BR&output=embed`;
+
+  function mostrarNoMapa(busca, rotulo, zoom) {
+    const src = linkEmbed(busca, zoom);
+    if (frameMapa.src !== src) frameMapa.src = src;
+    rotuloMapa.textContent = rotulo;
+    abrirMapa.href = linkMaps(busca);
+  }
 
   listaMapa.innerHTML = imoveis
     .map(
       (im, i) => `
-      <li>
-        <button class="local__item" type="button" data-abrir="${esc(im.id)}" data-alvo="${esc(im.id)}">
+      <li class="local__item" data-alvo="${esc(im.id)}">
+        <button class="local__btn" type="button" data-mapa-imovel="${esc(im.id)}"
+                aria-expanded="false" aria-controls="refs-${esc(im.id)}">
           <span class="local__n" aria-hidden="true">${i + 1}</span>
-          <span class="local__nome">${esc(im.nome)}<span class="local__rua">${esc(im.rua)}</span></span>
-          <svg class="ico ico--seta" aria-hidden="true"><use href="#i-seta"/></svg>
+          <span class="local__nome">${esc(im.nome)}<span class="local__rua">${esc(im.rua)}, Leblon</span></span>
+          <svg class="ico local__seta" aria-hidden="true"><use href="#i-seta"/></svg>
         </button>
+        <div class="local__refs" id="refs-${esc(im.id)}" hidden>
+          <p class="local__refs-titulo">Pontos de referência</p>
+          <ul class="refs">
+            ${(im.referencias || [])
+              .map(
+                (r) => `
+              <li>
+                <button class="ref" type="button" data-mapa-ref="${esc(r.maps)}" data-rotulo="${esc(r.nome)}">
+                  ${ico("pino")}
+                  <span>${esc(r.nome)}<small>${esc(r.onde)}</small></span>
+                </button>
+              </li>`
+              )
+              .join("")}
+          </ul>
+          <a class="link-seta" href="#${esc(im.id)}">
+            Ver fotos e detalhes <svg class="ico ico--seta" aria-hidden="true"><use href="#i-seta"/></svg>
+          </a>
+        </div>
       </li>`
     )
     .join("");
 
-  imoveis.forEach((im, i) => {
-    const g = document.createElementNS(SVGNS, "g");
-    g.setAttribute("class", "pino");
-    g.setAttribute("tabindex", "0");
-    g.setAttribute("role", "button");
-    g.setAttribute("aria-label", `${im.nome}, ${im.rua}`);
-    g.dataset.abrir = im.id;
-    g.dataset.alvo = im.id;
-    g.innerHTML = `
-      <circle class="pino__halo" cx="${im.mapa.x}" cy="${im.mapa.y}" r="34"/>
-      <circle class="pino__ponto" cx="${im.mapa.x}" cy="${im.mapa.y}" r="16"/>
-      <text class="pino__n" x="${im.mapa.x}" y="${im.mapa.y}">${i + 1}</text>`;
-    pinos.appendChild(g);
-  });
-
-  // Destaca pino + item da lista juntos (hover ou foco em qualquer um)
-  function destacar(id) {
-    $$("[data-alvo]").forEach((el) => el.classList.toggle("is-ativo", el.dataset.alvo === id));
+  function selecionarNoMapa(id) {
+    $$(".local__item", listaMapa).forEach((li) => {
+      const ativo = li.dataset.alvo === id;
+      li.classList.toggle("is-ativo", ativo);
+      $(".local__btn", li).setAttribute("aria-expanded", String(ativo));
+      $(".local__refs", li).hidden = !ativo;
+    });
+    $$(".ref", listaMapa).forEach((r) => r.removeAttribute("aria-current"));
+    const im = imoveis.find((x) => x.id === id);
+    if (im) mostrarNoMapa(im.maps, `${im.nome} · ${im.rua}`, 16);
+    else mostrarNoMapa(config.mapaInicial, config.mapaInicial, 15);
   }
-  $$("[data-alvo]").forEach((el) => {
-    el.addEventListener("pointerenter", () => destacar(el.dataset.alvo));
-    el.addEventListener("focus", () => destacar(el.dataset.alvo));
-    el.addEventListener("pointerleave", () => destacar(null));
-    el.addEventListener("blur", () => destacar(null));
-  });
 
-  // Clique ou Enter/Espaço abre a ficha (via #id na URL)
-  document.addEventListener("click", (e) => {
-    const alvo = e.target.closest("[data-abrir]");
-    if (alvo) location.hash = alvo.dataset.abrir;
-  });
-  pinos.addEventListener("keydown", (e) => {
-    const alvo = e.target.closest("[data-abrir]");
-    if (alvo && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      location.hash = alvo.dataset.abrir;
+  // No celular a lista fica embaixo do mapa: se o mapa saiu da tela,
+  // rola até ele para o visitante ver o ponto escolhido
+  function garantirMapaVisivel() {
+    if (!matchMedia("(max-width: 960px)").matches) return; // no desktop o mapa já fica fixo ao lado
+    const caixa = frameMapa.getBoundingClientRect();
+    const topo = parseInt(getComputedStyle(raiz).getPropertyValue("--topo-h"), 10) || 76;
+    if (caixa.top < topo || caixa.bottom > window.innerHeight) {
+      frameMapa.closest(".mapa").scrollIntoView({ behavior: reduzMovimento() ? "auto" : "smooth", block: "start" });
+    }
+  }
+
+  listaMapa.addEventListener("click", (e) => {
+    const btnImovel = e.target.closest("[data-mapa-imovel]");
+    if (btnImovel) {
+      // Tocar de novo no apartamento aberto fecha e volta à visão do bairro
+      const aberto = btnImovel.getAttribute("aria-expanded") === "true";
+      selecionarNoMapa(aberto ? null : btnImovel.dataset.mapaImovel);
+      return;
+    }
+    const btnRef = e.target.closest("[data-mapa-ref]");
+    if (btnRef) {
+      $$(".ref", listaMapa).forEach((r) =>
+        r === btnRef ? r.setAttribute("aria-current", "true") : r.removeAttribute("aria-current"));
+      mostrarNoMapa(btnRef.dataset.mapaRef, btnRef.dataset.rotulo, 17);
+      garantirMapaVisivel();
     }
   });
 
@@ -272,11 +369,8 @@
      tem um link próprio que pode ser compartilhado.
      ----------------------------------------------------------- */
   const ficha = $("[data-ficha]");
-  const form = $("[data-pedido]");
-  const campoEntrada = $("[data-entrada]");
-  const campoSaida = $("[data-saida]");
-  const campoHospedes = $("[data-hospedes]");
-  const erro = $("[data-erro]");
+  const caixaFicha = $(".ficha__caixa");
+  const infoFicha = $(".ficha__info");
   const notaNoites = $("[data-noites]");
   const NOTA_PADRAO = notaNoites.textContent;
 
@@ -298,36 +392,60 @@
     $("[data-f-comodidades]").innerHTML = im.comodidades.map((c) => `<li>${ico("check")}${esc(c)}</li>`).join("");
     $("[data-f-mapa]").href = linkMaps(im.maps);
 
-    // Galeria
-    const fotos = im.fotos.length ? im.fotos : [null];
-    trilho.innerHTML = fotos
-      .map((src, i) => `<div>${fotoHTML(src, `${im.nome}, foto ${i + 1}`, n + i, { lazy: i > 0 })}</div>`)
+    // Pontos de referência (cada um abre no Google Maps)
+    const refs = im.referencias || [];
+    const listaRefs = $("[data-f-refs]");
+    listaRefs.innerHTML = refs
+      .map(
+        (r) => `
+        <li>
+          <a href="${esc(linkMaps(r.maps))}" target="_blank" rel="noopener">
+            ${ico("pino")}<span>${esc(r.nome)}<small>${esc(r.onde)}</small></span>
+          </a>
+        </li>`
+      )
       .join("");
-    trilho.scrollLeft = 0;
-    atualizarGaleria();
+    listaRefs.hidden = listaRefs.previousElementSibling.hidden = refs.length === 0;
 
-    // Formulário
-    form.reset();
-    campoEntrada.min = hojeISO();
-    campoSaida.min = hojeISO();
-    campoHospedes.innerHTML =
-      `<option value="">Selecione</option>` +
-      Array.from({ length: im.hospedes }, (_, i) => `<option value="${i + 1}">${plural(i + 1, "hóspede")}</option>`).join("");
-    limparErro();
-    notaNoites.textContent = NOTA_PADRAO;
+    // Galeria: fotos primeiro, depois os vídeos
+    const videos = im.videos || [];
+    const slides = im.fotos.map((src, i) => slideFotoHTML(src, `${im.nome}, foto ${i + 1}`, n + i, i > 0));
+    videos.forEach((src, i) => slides.push(slideVideoHTML(src, im.nome, i + 1, videos.length)));
+    if (!slides.length) slides.push(`<div class="midia">${fotoVazia(n)}</div>`);
+    trilho.innerHTML = slides.join("");
+    $$("video", trilho).forEach(prepararVideo);
+
+    // Pedido: as datas já escolhidas continuam (comparar apartamentos
+    // para a mesma viagem); hóspedes respeitam o máximo deste imóvel
+    if (reserva.entrada && reserva.entrada < hojeISO()) reserva.entrada = reserva.saida = "";
+    limiteHospedes = temValor(im.hospedes) ? im.hospedes : 10;
+    reserva.hospedes = Math.min(Math.max(reserva.hospedes, 1), limiteHospedes);
+    hospMax.textContent = temValor(im.hospedes) ? `Até ${im.hospedes} neste apartamento` : "";
+    fecharCalendario();
+    atualizarHospedes();
+    atualizarDatas();
   }
 
-  // Depois de preencher, já deixa o link do WhatsApp pronto
-  function prepararFicha(im) {
-    preencherFicha(im);
-    atualizarEnvio();
+  /* Volta tudo para o começo: foto 1 e topo das informações.
+     Precisa rodar com a ficha JÁ aberta: com ela fechada o navegador
+     ignora a rolagem e, ao reabrir, restaura a posição da última vez
+     (era por isso que a ficha às vezes abria no meio da galeria). */
+  function voltarAoInicio() {
+    [trilho, caixaFicha, infoFicha].forEach((el) => {
+      el.style.scrollBehavior = "auto"; // sem animação: a galeria já abre na foto 1
+      el.scrollLeft = 0;
+      el.scrollTop = 0;
+      el.style.scrollBehavior = "";
+    });
+    slideAtual = -1;
+    atualizarGaleria();
   }
 
   function abrirFicha(id) {
     const im = imoveis.find((x) => x.id === id);
     if (!im) return;
     imovelAtual = im;
-    prepararFicha(im);
+    preencherFicha(im);
 
     if (!ficha.open) {
       ultimoFoco = document.activeElement;
@@ -337,15 +455,18 @@
       // Próximo frame: liga a classe que dispara a transição de entrada
       requestAnimationFrame(() => ficha.classList.add("is-aberta"));
     }
+    voltarAoInicio();
   }
 
   function fecharFicha({ mexerNaUrl = true } = {}) {
     if (!ficha.open) return;
+    $$("video", trilho).forEach((v) => v.pause());
+    fecharCalendario();
     ficha.classList.remove("is-aberta");
     document.body.style.overflow = "";
 
     // Saída mais rápida que a entrada
-    const tempo = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200;
+    const tempo = reduzMovimento() ? 0 : 200;
     setTimeout(() => {
       ficha.close();
       if (ultimoFoco) ultimoFoco.focus({ preventScroll: true });
@@ -361,7 +482,16 @@
   // Botão fechar, clique no fundo escuro e tecla Esc
   $("[data-fechar]").addEventListener("click", () => fecharFicha());
   ficha.addEventListener("click", (e) => { if (e.target === ficha) fecharFicha(); });
-  ficha.addEventListener("cancel", (e) => { e.preventDefault(); fecharFicha(); });
+  ficha.addEventListener("cancel", (e) => {
+    // Com o calendário aberto, o Esc fecha só o calendário
+    if (!calendario.hidden && e.cancelable) {
+      e.preventDefault();
+      fecharCalendario({ devolverFoco: true });
+      return;
+    }
+    e.preventDefault();
+    fecharFicha();
+  });
 
   // Roteamento pelo hash (#id-do-imovel)
   function lerHash() {
@@ -378,6 +508,7 @@
   function indiceGaleria() {
     return Math.round(trilho.scrollLeft / Math.max(trilho.clientWidth, 1));
   }
+  let slideAtual = -1;
   function atualizarGaleria() {
     const total = trilho.children.length;
     const i = Math.min(indiceGaleria(), total - 1);
@@ -385,7 +516,68 @@
     btnAnt.disabled = i === 0;
     btnProx.disabled = i >= total - 1;
     $(".galeria__controles").hidden = total < 2;
+
+    // Mudou de slide: toca o vídeo que entrou, pausa os outros
+    if (i !== slideAtual) {
+      slideAtual = i;
+      [...trilho.children].forEach((slide, k) => {
+        const v = $("video", slide);
+        if (!v) return;
+        if (k === i && ficha.open && !reduzMovimento()) v.play().catch(() => {});
+        else v.pause();
+      });
+    }
   }
+
+  /* ---------- Vídeos da galeria ---------- */
+  function prepararVideo(v) {
+    const slide = v.closest(".midia");
+    const play = $("[data-video-play]", slide);
+    const barra = $(".video__progresso i", slide);
+    v.muted = true;            // sempre sem som
+    v.defaultMuted = true;
+    v.playbackRate = velocidade;
+    v.defaultPlaybackRate = velocidade;
+
+    const estado = () => {
+      slide.classList.toggle("is-tocando", !v.paused);
+      play.setAttribute("aria-label", v.paused ? "Reproduzir vídeo" : "Pausar vídeo");
+      $("use", play).setAttribute("href", v.paused ? "#i-play" : "#i-pause");
+    };
+    v.addEventListener("play", estado);
+    v.addEventListener("pause", estado);
+    v.addEventListener("volumechange", () => { if (!v.muted) v.muted = true; });
+    v.addEventListener("timeupdate", () => {
+      if (v.duration) barra.style.transform = `scaleX(${v.currentTime / v.duration})`;
+    });
+    // Alguns navegadores voltam a velocidade para 1× ao carregar
+    v.addEventListener("loadedmetadata", () => { v.playbackRate = velocidade; });
+    estado();
+  }
+
+  trilho.addEventListener("click", (e) => {
+    const slide = e.target.closest(".midia--video");
+    if (!slide) return;
+    const v = $("video", slide);
+
+    // Botão de velocidade: 1× → 1,5× → 2× → 1×
+    const btnVel = e.target.closest("[data-video-vel]");
+    if (btnVel) {
+      velocidade = VELOCIDADES[(VELOCIDADES.indexOf(velocidade) + 1) % VELOCIDADES.length];
+      $$("video", trilho).forEach((x) => { x.playbackRate = velocidade; x.defaultPlaybackRate = velocidade; });
+      $$("[data-video-vel]", trilho).forEach((b) => {
+        b.textContent = velTexto(velocidade);
+        b.setAttribute("aria-label", `Velocidade do vídeo: ${velTexto(velocidade)}. Toque para mudar`);
+      });
+      return;
+    }
+
+    // Botão de play ou toque no próprio vídeo: pausa/continua
+    if (e.target.closest("[data-video-play]") || e.target === v) {
+      if (v.paused) v.play().catch(() => {});
+      else v.pause();
+    }
+  });
   function irPara(i) {
     const alvo = trilho.children[i];
     if (alvo) trilho.scrollTo({ left: alvo.offsetLeft, behavior: "smooth" });
@@ -398,65 +590,330 @@
     if (e.key === "ArrowLeft")  { e.preventDefault(); irPara(indiceGaleria() - 1); }
   });
 
-  /* ---------- Formulário → WhatsApp ---------- */
-  function limparErro() {
-    erro.hidden = true;
-    erro.textContent = "";
-    campoSaida.removeAttribute("aria-invalid");
-  }
+  /* -----------------------------------------------------------
+     PEDIDO: CALENDÁRIO DE DATAS + HÓSPEDES → WHATSAPP
+     Um calendário só para as duas datas: o 1º toque marca a
+     entrada, o 2º a saída (enquanto escolhe, a faixa acompanha o
+     mouse). Dias passados ficam bloqueados e a saída nunca fica
+     antes da entrada, então não existe mensagem de erro.
+     Período completo → o calendário recolhe sozinho.
+     Teclado: setas mudam o dia, PageUp/PageDown o mês, Home/End
+     o início/fim da semana, Enter escolhe, Esc fecha o calendário.
+     ----------------------------------------------------------- */
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
+                 "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const DIAS_SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira",
+                       "quinta-feira", "sexta-feira", "sábado"];
+  const DIAS_CURTOS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const MESES_A_FRENTE = 12; // até quantos meses à frente dá para escolher
 
-  function validarDatas() {
-    const { value: ini } = campoEntrada;
-    const { value: fim } = campoSaida;
-    limparErro();
-    if (ini && fim && noites(ini, fim) < 1) {
-      erro.textContent = "A saída precisa ser depois da entrada.";
-      erro.hidden = false;
-      campoSaida.setAttribute("aria-invalid", "true");
-      notaNoites.textContent = NOTA_PADRAO;
-      return false;
-    }
-    notaNoites.textContent = ini && fim
-      ? `${plural(noites(ini, fim), "noite")} · você recebe disponibilidade e valores.`
-      : NOTA_PADRAO;
-    return true;
-  }
+  const reserva = { entrada: "", saida: "", hospedes: 2 };
+  let limiteHospedes = 10;
+  let modoData = "entrada";     // o que o próximo toque no calendário escolhe
+  let mesVisivel = new Date();  // sempre no dia 1 do mês mostrado
+  let dataFoco = "";            // dia que recebe o foco do teclado
+  let previa = "";              // dia sob o mouse/foco enquanto escolhe a saída
+  let esperaFechar = 0;
 
-  // O link "Enviar pelo WhatsApp" é reescrito a cada mudança
+  const caixaDatas = $(".datas");
+  const camposData = $$("[data-campo-data]");
+  const valorEntrada = $("[data-valor-entrada]");
+  const valorSaida = $("[data-valor-saida]");
+  const calendario = $("[data-calendario]");
+  const gradeCal = $(".calendario__grade");
+  const calDias = $("[data-cal-dias]");
+  const calMes = $("[data-cal-mes]");
+  const calAnt = $("[data-cal-ant]");
+  const calProx = $("[data-cal-prox]");
+  const calDica = $("[data-cal-dica]");
+  const calLimpar = $("[data-cal-limpar]");
+  const hospMenos = $("[data-hosp-menos]");
+  const hospMais = $("[data-hosp-mais]");
+  const hospValor = $("[data-hosp-valor]");
+  const hospMax = $("[data-hosp-max]");
   const botaoEnviar = $("[data-enviar]");
+
+  // "sex, 12 jan" (o ano só aparece quando não é o ano atual)
+  function dataCurta(s) {
+    const d = deIso(s);
+    const ano = d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : "";
+    return `${DIAS_CURTOS[d.getDay()]}, ${d.getDate()} ${MESES_CURTOS[d.getMonth()]}${ano}`;
+  }
+  // "sexta-feira, 12 de janeiro de 2027" (para leitores de tela)
+  function dataLonga(s) {
+    const d = deIso(s);
+    return `${DIAS_SEMANA[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+  }
+
+  // Limites: de hoje até o último dia do 12º mês à frente
+  const dataMin = () => hojeISO();
+  const dataMax = () => {
+    const d = new Date();
+    return iso(new Date(d.getFullYear(), d.getMonth() + MESES_A_FRENTE + 1, 0));
+  };
+  const limitar = (s) => {
+    const min = dataMin(), max = dataMax();
+    return s < min ? min : s > max ? max : s;
+  };
+  const inicioDoMes = (s) => {
+    const d = deIso(s);
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  };
+  const noMesVisivel = (s) => {
+    const d = deIso(s);
+    return d.getFullYear() === mesVisivel.getFullYear() && d.getMonth() === mesVisivel.getMonth();
+  };
+  // Mesmo dia no mês seguinte/anterior (31/jan + 1 mês → 28/fev)
+  function somarMeses(s, n) {
+    const d = deIso(s);
+    const alvo = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    const ultimoDia = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate();
+    alvo.setDate(Math.min(d.getDate(), ultimoDia));
+    return iso(alvo);
+  }
+
+  /* ---------- Calendário: grade do mês ---------- */
+  // Monta os dias do mês visível (só quando o mês muda)
+  function renderizarMes() {
+    const ano = mesVisivel.getFullYear();
+    const mes = mesVisivel.getMonth();
+    const vazios = new Date(ano, mes, 1).getDay();
+    const total = new Date(ano, mes + 1, 0).getDate();
+    const min = dataMin(), max = dataMax(), hoje = hojeISO();
+
+    calMes.textContent = `${MESES[mes]} de ${ano}`;
+    let html = "";
+    for (let dia = 1 - vazios; dia <= total; ) {
+      html += "<tr>";
+      for (let c = 0; c < 7; c++, dia++) {
+        if (dia < 1 || dia > total) { html += "<td></td>"; continue; }
+        const s = iso(new Date(ano, mes, dia));
+        const fora = s < min || s > max;
+        html += `<td data-iso="${s}"><button class="dia${s === hoje ? " is-hoje" : ""}" type="button"
+          tabindex="-1" data-dia="${s}"${fora ? ' aria-disabled="true"' : ""}>${dia}</button></td>`;
+      }
+      html += "</tr>";
+    }
+    calDias.innerHTML = html;
+
+    calAnt.disabled = mesVisivel <= inicioDoMes(min);
+    calProx.disabled = mesVisivel >= inicioDoMes(max);
+    pintarDias();
+  }
+
+  // Pinta entrada, saída, a faixa entre elas e a prévia — sem remontar a grade
+  function pintarDias() {
+    const { entrada, saida } = reserva;
+    const hoje = hojeISO();
+    const comPrevia = modoData === "saida" && !!entrada && !saida && previa > entrada;
+    const fim = saida || (comPrevia ? previa : "");
+    gradeCal.classList.toggle("is-previa", comPrevia);
+
+    $$("td[data-iso]", calDias).forEach((td) => {
+      const s = td.dataset.iso;
+      const dia = td.firstElementChild;
+      const ehInicio = s === entrada;
+      const ehFim = !!fim && s === fim;
+      td.classList.toggle("is-faixa", !!fim && s > entrada && s < fim);
+      td.classList.toggle("is-faixa-inicio", ehInicio && !!fim);
+      td.classList.toggle("is-faixa-fim", ehFim);
+      dia.classList.toggle("is-inicio", ehInicio);
+      dia.classList.toggle("is-fim", ehFim && !comPrevia);
+      dia.classList.toggle("is-fim-previa", ehFim && comPrevia);
+      td.setAttribute("aria-selected", String(!!entrada && (ehInicio || (!!saida && s > entrada && s <= saida))));
+      const papel = ehInicio ? ", entrada" : s === saida ? ", saída" : "";
+      dia.setAttribute("aria-label", `${dataLonga(s)}${s === hoje ? ", hoje" : ""}${papel}`);
+      dia.tabIndex = s === dataFoco ? 0 : -1;
+    });
+  }
+
+  /* ---------- Calendário: abrir, escolher, fechar ---------- */
+  function abrirCalendario(modo, { focar = false } = {}) {
+    clearTimeout(esperaFechar);
+    // Sem entrada ainda, qualquer campo começa pela entrada
+    modoData = modo === "saida" && !reserva.entrada ? "entrada" : modo;
+    const alvo = modoData === "saida"
+      ? reserva.saida || somarDias(reserva.entrada, 1)
+      : reserva.entrada || hojeISO();
+    dataFoco = limitar(alvo);
+    mesVisivel = inicioDoMes(dataFoco);
+    previa = "";
+
+    const estavaFechado = calendario.hidden;
+    calendario.hidden = false;
+    renderizarMes();
+    atualizarDatas();
+    if (estavaFechado) {
+      requestAnimationFrame(() => calendario.classList.add("is-aberto"));
+      // Rola a ficha o mínimo necessário para o calendário inteiro aparecer
+      calendario.scrollIntoView({ block: "nearest", behavior: reduzMovimento() ? "auto" : "smooth" });
+    }
+    if (focar) focarDia(dataFoco);
+  }
+
+  function fecharCalendario() {
+    clearTimeout(esperaFechar);
+    if (calendario.hidden) return;
+    const focoDentro = calendario.contains(document.activeElement);
+    calendario.classList.remove("is-aberto");
+    calendario.hidden = true;
+    previa = "";
+    atualizarDatas();
+    // O foco não pode sumir junto com o calendário: volta para o campo
+    if (focoDentro) $(`[data-campo-data="${modoData}"]`).focus({ preventScroll: true });
+  }
+
+  function escolherDia(s) {
+    clearTimeout(esperaFechar);
+    dataFoco = s;
+    previa = "";
+    if (modoData === "saida" && reserva.entrada) {
+      if (s > reserva.entrada) reserva.saida = s;
+      else { reserva.entrada = s; reserva.saida = ""; } // antes da entrada: recomeça por ele
+    } else {
+      reserva.entrada = s;
+      if (reserva.saida && reserva.saida <= s) reserva.saida = "";
+      modoData = "saida";
+    }
+    atualizarDatas();
+
+    // Período completo: deixa ver a faixa por um instante e recolhe
+    if (reserva.entrada && reserva.saida) {
+      esperaFechar = setTimeout(fecharCalendario, reduzMovimento() ? 0 : 380);
+    }
+  }
+
+  function focarDia(s) {
+    dataFoco = s;
+    if (noMesVisivel(s)) pintarDias();
+    else { mesVisivel = inicioDoMes(s); renderizarMes(); }
+    $(`[data-dia="${s}"]`, calDias)?.focus();
+  }
+
+  function mudarMes(n) {
+    const botao = n < 0 ? calAnt : calProx;
+    const tinhaFoco = document.activeElement === botao;
+    mesVisivel = new Date(mesVisivel.getFullYear(), mesVisivel.getMonth() + n, 1);
+    dataFoco = limitar(somarMeses(dataFoco, n));
+    if (!noMesVisivel(dataFoco)) dataFoco = limitar(iso(mesVisivel));
+    renderizarMes();
+    // Chegou no limite: o botão desabilitado perderia o foco
+    if (tinhaFoco && botao.disabled) (n < 0 ? calProx : calAnt).focus();
+  }
+
+  // Campos e dica sempre em dia com a escolha (e o link do WhatsApp também)
+  function atualizarDatas() {
+    const { entrada, saida } = reserva;
+    const aberto = !calendario.hidden;
+
+    valorEntrada.textContent = entrada ? dataCurta(entrada) : "Adicionar data";
+    valorSaida.textContent = saida ? dataCurta(saida) : "Adicionar data";
+    valorEntrada.classList.toggle("is-vazio", !entrada);
+    valorSaida.classList.toggle("is-vazio", !saida);
+    caixaDatas.classList.toggle("is-editando", aberto);
+    camposData.forEach((b) => {
+      const qual = b.dataset.campoData;
+      const valor = reserva[qual];
+      b.classList.toggle("is-ativo", aberto && qual === modoData);
+      b.setAttribute("aria-expanded", String(aberto));
+      b.setAttribute("aria-label", `${qual === "entrada" ? "Entrada" : "Saída"}: ${valor ? dataLonga(valor) : "escolher data"}`);
+    });
+
+    const total = entrada && saida ? plural(noites(entrada, saida), "noite") : "";
+    calDica.textContent = !entrada
+      ? "Escolha o dia da entrada."
+      : !saida
+        ? `Entrada ${dataCurta(entrada)}. Agora escolha a saída.`
+        : `${total} · ${dataCurta(entrada)} até ${dataCurta(saida)}`;
+    calLimpar.setAttribute("aria-disabled", String(!entrada));
+    notaNoites.textContent = total ? `${total} · você recebe disponibilidade e valores.` : NOTA_PADRAO;
+
+    if (aberto) pintarDias();
+    atualizarEnvio();
+  }
+
+  // Tocar num campo abre o calendário nele; tocar de novo fecha
+  camposData.forEach((b) =>
+    b.addEventListener("click", (e) => {
+      const modo = b.dataset.campoData;
+      if (!calendario.hidden && modoData === modo) { fecharCalendario(); return; }
+      // e.detail === 0: veio do teclado → o foco já entra no calendário
+      abrirCalendario(modo, { focar: e.detail === 0 });
+    })
+  );
+
+  calDias.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-dia]");
+    if (b && b.getAttribute("aria-disabled") !== "true") escolherDia(b.dataset.dia);
+  });
+
+  // Prévia da faixa: segue o mouse e o foco do teclado
+  calDias.addEventListener("pointerover", (e) => {
+    const b = e.target.closest("[data-dia]");
+    const s = b && b.getAttribute("aria-disabled") !== "true" ? b.dataset.dia : "";
+    if (s !== previa) { previa = s; pintarDias(); }
+  });
+  calDias.addEventListener("pointerleave", () => {
+    const s = calDias.contains(document.activeElement) ? dataFoco : "";
+    if (s !== previa) { previa = s; pintarDias(); }
+  });
+  calDias.addEventListener("focusin", (e) => {
+    const b = e.target.closest("[data-dia]");
+    if (!b) return;
+    dataFoco = previa = b.dataset.dia;
+    pintarDias();
+  });
+
+  calDias.addEventListener("keydown", (e) => {
+    const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    const diaSemana = deIso(dataFoco).getDay();
+    let alvo = "";
+    if (passo) alvo = somarDias(dataFoco, passo);
+    else if (e.key === "Home") alvo = somarDias(dataFoco, -diaSemana);
+    else if (e.key === "End") alvo = somarDias(dataFoco, 6 - diaSemana);
+    else if (e.key === "PageUp") alvo = somarMeses(dataFoco, -1);
+    else if (e.key === "PageDown") alvo = somarMeses(dataFoco, 1);
+    if (!alvo) return;
+    e.preventDefault();
+    focarDia(limitar(alvo));
+  });
+
+  calAnt.addEventListener("click", () => mudarMes(-1));
+  calProx.addEventListener("click", () => mudarMes(1));
+  $("[data-cal-fechar]").addEventListener("click", fecharCalendario);
+  calLimpar.addEventListener("click", () => {
+    if (calLimpar.getAttribute("aria-disabled") === "true") return;
+    clearTimeout(esperaFechar);
+    reserva.entrada = reserva.saida = "";
+    modoData = "entrada";
+    previa = "";
+    atualizarDatas();
+  });
+
+  /* ---------- Hóspedes (menos / mais) ---------- */
+  function atualizarHospedes() {
+    const n = reserva.hospedes;
+    hospValor.innerHTML = `${n}<span class="sr"> ${n === 1 ? "hóspede" : "hóspedes"}</span>`;
+    // aria-disabled (e não disabled): o botão continua com o foco no limite
+    hospMenos.setAttribute("aria-disabled", String(n <= 1));
+    hospMais.setAttribute("aria-disabled", String(n >= limiteHospedes));
+    hospMax.hidden = !hospMax.textContent;
+    atualizarEnvio();
+  }
+  hospMenos.addEventListener("click", () => {
+    if (reserva.hospedes > 1) { reserva.hospedes--; atualizarHospedes(); }
+  });
+  hospMais.addEventListener("click", () => {
+    if (reserva.hospedes < limiteHospedes) { reserva.hospedes++; atualizarHospedes(); }
+  });
+
+  /* ---------- Link do WhatsApp ---------- */
+  // Reescrito a cada mudança: o botão sempre leva a mensagem atual
   function atualizarEnvio() {
     if (!imovelAtual) return;
-    botaoEnviar.href = linkWhats(
-      mensagemPedido(imovelAtual, {
-        entrada: campoEntrada.value,
-        saida: campoSaida.value,
-        hospedes: campoHospedes.value,
-      })
-    );
+    botaoEnviar.href = linkWhats(mensagemPedido(imovelAtual, reserva));
   }
-
-  // Ao escolher a entrada, a saída não pode ser antes dela
-  campoEntrada.addEventListener("change", () => {
-    campoSaida.min = campoEntrada.value || hojeISO();
-    validarDatas();
-  });
-  campoSaida.addEventListener("change", validarDatas);
-  form.addEventListener("input", atualizarEnvio);
-  form.addEventListener("change", atualizarEnvio);
-
-  // Datas inválidas: não deixa abrir o WhatsApp
-  botaoEnviar.addEventListener("click", (e) => {
-    if (!validarDatas()) {
-      e.preventDefault();
-      campoSaida.focus();
-    }
-  });
-
-  // Enter dentro do formulário = clicar no botão
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    botaoEnviar.click();
-  });
 
   /* -----------------------------------------------------------
      4. BOTÕES GERAIS DO WHATSAPP, INSTAGRAM E RODAPÉ
@@ -468,6 +925,14 @@
     a.rel = "noopener";
   });
   $$("[data-whats-texto]").forEach((el) => (el.textContent = config.whatsappTexto));
+  // "@perfil" tirado do próprio link do Instagram
+  const perfilInsta = (config.instagram.match(/instagram\.com\/([^/?#]+)/i) || [])[1];
+  $$("[data-instagram-texto]").forEach((el) => (el.textContent = perfilInsta ? `@${perfilInsta}` : ""));
+  $$("[data-email]").forEach((a) => {
+    if (!config.email) { a.hidden = true; return; }
+    a.href = `mailto:${config.email}`;
+    a.textContent = config.email;
+  });
   $$("[data-instagram]").forEach((a) => {
     if (config.instagram) a.href = config.instagram;
     else a.hidden = true;

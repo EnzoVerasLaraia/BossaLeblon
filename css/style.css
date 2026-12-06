@@ -16,7 +16,7 @@
    4. Cabeçalho e menu
    5. Hero
    6. Imóveis (filtro + cards)
-   7. Localização (mapa)
+   7. Localização (Google Maps + pontos de referência)
    8. Como reservar
    9. Fechamento e rodapé
    10. Ficha do imóvel (modal) e formulário
@@ -586,17 +586,17 @@ html.carregando { overflow: hidden; }
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: clamp(40px, 6vw, 96px);
-  align-items: center;
+  align-items: start;
 }
 .local__texto { display: grid; gap: 20px; align-content: start; }
 
-/* Lista de endereços ligada aos pinos */
+/* Lista de apartamentos: cada um abre os seus pontos de referência */
 .local__lista { margin-top: 16px; border-top: 1px solid var(--linha); }
-.local__item {
+.local__item { border-bottom: 1px solid var(--linha); }
+.local__btn {
   display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px;
-  width: 100%; min-height: 64px; padding: 10px 0;
-  border: 0; border-bottom: 1px solid var(--linha);
-  background: none; text-align: left; cursor: pointer;
+  width: 100%; min-height: 68px; padding: 10px 0;
+  border: 0; background: none; text-align: left; cursor: pointer;
 }
 .local__n {
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
@@ -606,39 +606,55 @@ html.carregando { overflow: hidden; }
 }
 .local__nome { font-weight: 500; line-height: 1.3; }
 .local__rua { display: block; color: var(--tinta-suave); font-size: 0.9375rem; font-weight: 400; }
-.local__item .ico--seta { color: var(--tinta-suave); }
+.local__seta { color: var(--tinta-suave); transition: transform 240ms var(--ease-out); }
 .local__item.is-ativo .local__n { background: var(--azul); color: var(--branco); }
+.local__item.is-ativo .local__seta { transform: rotate(90deg); }
 @media (hover: hover) and (pointer: fine) {
-  .local__item:hover .ico--seta { transform: translateX(3px); }
+  .local__item:not(.is-ativo) .local__btn:hover .local__seta { transform: translateX(3px); }
 }
 
-/* ---------- Mapa ilustrado ---------- */
+.local__refs { display: grid; gap: 12px; justify-items: start; padding: 0 0 16px 40px; }
+.local__refs-titulo {
+  color: var(--tinta-suave);
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.refs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ref {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 6px 14px 6px 10px;
+  border: 1px solid var(--linha-forte); border-radius: var(--raio);
+  background: var(--branco); text-align: left; line-height: 1.25; cursor: pointer;
+  font-size: 0.9375rem; font-weight: 500;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 160ms var(--ease-out);
+}
+.ref:active { transform: scale(0.97); }
+.ref .ico { width: 18px; height: 18px; color: var(--tinta-suave); }
+.ref small { display: block; color: var(--tinta-suave); font-size: 0.8125rem; font-weight: 400; }
+.ref[aria-current="true"] { background: var(--azul); border-color: var(--azul); color: var(--branco); }
+.ref[aria-current="true"] .ico,
+.ref[aria-current="true"] small { color: var(--sobre-azul-suave); }
+@media (hover: hover) and (pointer: fine) {
+  .ref:not([aria-current="true"]):hover { border-color: var(--azul); }
+}
+
+/* ---------- Mapa (Google Maps incorporado) ---------- */
 .mapa {
-  position: relative;
-  aspect-ratio: 1000 / 640;
+  position: sticky; top: calc(var(--topo-h) + 24px);
   border-radius: var(--raio);
   background: var(--branco);
   box-shadow: 0 1px 2px rgba(11, 23, 42, 0.06), 0 12px 32px -12px rgba(11, 23, 42, 0.18);
   overflow: hidden;
 }
-.mapa__svg { display: block; width: 100%; height: 100%; }
-.mapa__mar   { fill: #DCE5EF; }
-.mapa__areia { fill: var(--areia-2); }
-.mapa__morro path { fill: none; stroke: var(--azul); stroke-width: 1.6; stroke-linecap: round; }
-.mapa__canal { fill: none; stroke: #BCCADA; stroke-width: 6; stroke-linecap: round; }
-.mapa__ruas path { fill: none; stroke: var(--linha-forte); stroke-width: 1; }
-.mapa__nomes text { fill: var(--tinta-suave); font: 500 15px var(--fonte); }
-.mapa__nomes .mapa__rua { font-size: 12px; font-weight: 400; opacity: 0.8; }
-
-/* Pinos */
-.pino { cursor: pointer; }
-.pino__halo { fill: var(--azul); opacity: 0; transition: opacity 200ms ease, transform 300ms var(--ease-out); transform-box: fill-box; transform-origin: center; transform: scale(0.6); }
-.pino__ponto { fill: var(--azul); stroke: var(--branco); stroke-width: 3; transition: transform 200ms var(--ease-out); transform-box: fill-box; transform-origin: center; }
-.pino__n { fill: var(--branco); font: 600 14px var(--fonte); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.pino:focus { outline: none; }
-.pino.is-ativo .pino__halo,
-.pino:focus-visible .pino__halo { opacity: 0.14; transform: scale(1); }
-.pino.is-ativo .pino__ponto { transform: scale(1.12); }
+.mapa__moldura { aspect-ratio: 4 / 3.4; background: var(--areia-2); }
+.mapa__frame { display: block; width: 100%; height: 100%; border: 0; }
+.mapa__legenda {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
+  padding: 6px 16px;
+  border-top: 1px solid var(--linha);
+  font-size: 0.9375rem;
+}
+.mapa__atual { display: inline-flex; align-items: center; gap: 8px; color: var(--tinta-suave); }
+.mapa__atual .ico { width: 18px; height: 18px; color: var(--azul); }
 
 
 /* =============================================================
@@ -731,6 +747,9 @@ html.carregando { overflow: hidden; }
      coluna de informações não rola (sem barra) e a galeria estica
      para fora da tela, levando o passador de fotos junto. */
   grid-template-rows: minmax(0, 1fr);
+  /* Altura fixa no desktop: a ficha tem o mesmo tamanho em todos os
+     apartamentos, e a galeria ocupa a coluna inteira */
+  height: min(760px, calc(100dvh - 48px));
   max-height: calc(100dvh - 48px);
 }
 
@@ -771,8 +790,23 @@ html.carregando { overflow: hidden; }
 .comodidades li { display: flex; gap: 8px; align-items: start; }
 .comodidades .ico { width: 18px; height: 18px; margin-top: 3px; }
 
-/* ---------- Galeria ---------- */
-.galeria { position: relative; background: var(--areia-2); min-height: 320px; }
+/* Pontos de referência na ficha (abrem no Google Maps) */
+.refs-ficha {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px;
+  font-size: 0.9375rem;
+}
+.refs-ficha a { display: flex; gap: 8px; align-items: start; line-height: 1.35; }
+.refs-ficha .ico { width: 18px; height: 18px; margin-top: 1px; color: var(--tinta-suave); }
+.refs-ficha small { display: block; color: var(--tinta-suave); font-size: 0.8125rem; }
+@media (hover: hover) and (pointer: fine) {
+  .refs-ficha a:hover > span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+}
+
+/* ---------- Galeria ----------
+   Um quadro só, do mesmo tamanho para todas as fotos e vídeos:
+   a mídia aparece inteira (contain) e o espaço que sobra recebe
+   uma cópia desfocada da própria foto. */
+.galeria { position: relative; background: var(--azul); min-height: 320px; }
 .galeria__trilho {
   display: flex; height: 100%;
   overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
@@ -780,11 +814,66 @@ html.carregando { overflow: hidden; }
 }
 .galeria__trilho::-webkit-scrollbar { display: none; }
 .galeria__trilho > * { flex: 0 0 100%; scroll-snap-align: start; position: relative; }
-.galeria__trilho img,
-.galeria__trilho .foto-vazia { width: 100%; height: 100%; object-fit: cover; }
 
+.midia { position: relative; overflow: hidden; background: var(--azul); }
+.midia > img,
+.midia > .foto-vazia { position: relative; width: 100%; height: 100%; object-fit: contain; }
+.midia > .foto-vazia { object-fit: cover; }
+.midia > .midia__fundo {
+  position: absolute; inset: 0;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.62) saturate(1.1);
+  transform: scale(1.2); /* esconde a borda clara que o blur cria */
+}
+
+/* Vídeo: sem som, com play/pausa e velocidade */
+.midia__video { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.video__play {
+  position: absolute; inset: 0; z-index: 1;
+  display: grid; place-items: center;
+  border: 0; background: none; color: var(--branco); cursor: pointer;
+}
+.video__play .ico {
+  width: 64px; height: 64px; padding: 20px 18px 20px 22px; border-radius: 50%;
+  background: rgba(11, 23, 42, 0.72);
+  transition: opacity 200ms ease, transform 200ms var(--ease-out);
+}
+.video__play:active .ico { transform: scale(0.94); }
+.midia--video.is-tocando .video__play .ico { opacity: 0; padding: 20px; }
+@media (hover: hover) and (pointer: fine) {
+  .midia--video.is-tocando .video__play:hover .ico { opacity: 1; }
+}
+.video__barra {
+  position: absolute; right: 16px; bottom: 16px; z-index: 2;
+  display: flex; align-items: center; gap: 8px;
+}
+.video__selo {
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(11, 23, 42, 0.72); color: var(--branco);
+  font-size: 0.8125rem; white-space: nowrap;
+}
+.video__vel {
+  min-width: 56px; height: 40px; padding: 0 12px;
+  border: 0; border-radius: 999px;
+  background: var(--branco); color: var(--azul);
+  font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.video__vel:active { transform: scale(0.94); }
+.video__progresso {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 3px;
+  background: rgba(255, 255, 255, 0.22); pointer-events: none;
+}
+.video__progresso i {
+  display: block; height: 100%; background: var(--branco);
+  transform: scaleX(0); transform-origin: left;
+}
+
+/* z-index 3: fica acima da camada de play/pausa do vídeo (z-index 1),
+   senão no slide de vídeo o clique na seta virava play/pausa */
 .galeria__controles {
-  position: absolute; left: 16px; bottom: 16px;
+  position: absolute; left: 16px; bottom: 16px; z-index: 3;
   display: flex; align-items: center; gap: 4px;
   padding: 4px; border-radius: 999px;
   background: rgba(11, 23, 42, 0.72); color: var(--branco);
@@ -802,26 +891,169 @@ html.carregando { overflow: hidden; }
   .galeria__btn:not(:disabled):hover { background: rgba(255, 255, 255, 0.14); }
 }
 
-/* ---------- Formulário de pedido ---------- */
+/* ---------- Pedido: datas, calendário e hóspedes ---------- */
 .pedido {
-  display: grid; gap: 14px;
+  display: grid; gap: 12px;
   margin-top: 8px; padding-top: 20px;
   border-top: 1px solid var(--linha);
 }
-.pedido__linha { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.campo { display: grid; gap: 6px; }
-.campo__rotulo { font-size: var(--t-pequeno); font-weight: 500; }
-.campo__input {
-  width: 100%; min-height: 48px; padding: 0 14px;
+
+/* Rótulo pequeno em caixa alta: Entrada, Saída, Hóspedes */
+.pedido__rotulo {
+  color: var(--tinta-suave);
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* Entrada | Saída — uma caixa só, dividida ao meio */
+.datas {
+  position: relative;
+  display: grid; grid-template-columns: 1fr 1fr;
   border: 1px solid var(--linha-forte); border-radius: var(--raio);
   background: var(--branco);
-  font-size: 1rem; /* 16px: evita zoom automático no iPhone */
-  accent-color: var(--azul);
-  transition: border-color 160ms ease;
 }
-.campo__input:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; border-color: var(--azul); }
-.campo__input[aria-invalid="true"] { border-color: #B42318; }
-.campo__erro { color: #B42318; font-size: var(--t-pequeno); margin-top: -4px; }
+.datas::after { /* divisória (some enquanto um dos lados está ativo) */
+  content: ""; position: absolute; top: 14px; bottom: 14px; left: 50%;
+  width: 1px; background: var(--linha);
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.datas.is-editando::after { opacity: 0; }
+.datas__campo {
+  display: grid; gap: 3px; align-content: center; justify-items: start;
+  min-height: 64px; padding: 10px 16px;
+  border: 0; border-radius: calc(var(--raio) - 1px);
+  background: none; text-align: left; cursor: pointer;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.datas__campo:focus-visible { outline-offset: -3px; }
+.datas__campo.is-ativo { box-shadow: inset 0 0 0 2px var(--azul); }
+.datas__valor { font-size: 1rem; font-weight: 500; line-height: 1.3; white-space: nowrap; }
+.datas__valor.is-vazio { color: var(--tinta-suave); font-weight: 400; }
+@media (hover: hover) and (pointer: fine) {
+  .datas__campo:not(.is-ativo):hover { background: var(--areia); }
+}
+
+/* Calendário */
+.calendario {
+  --faixa: #E6ECF3; /* dias entre a entrada e a saída */
+  padding: 10px 12px 4px;
+  border: 1px solid var(--linha); border-radius: var(--raio);
+  background: var(--branco);
+  box-shadow: 0 1px 2px rgba(11, 23, 42, 0.04), 0 18px 36px -22px rgba(11, 23, 42, 0.4);
+  opacity: 0; transform: translateY(-6px);
+  transition: opacity 180ms var(--ease-out), transform 240ms var(--ease-out);
+}
+.calendario.is-aberto { opacity: 1; transform: none; }
+
+.calendario__topo { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+.calendario__mes { text-align: center; font-size: 1rem; font-weight: 600; }
+.calendario__mes::first-letter { text-transform: uppercase; }
+.calendario__nav {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: none; color: var(--azul); cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms var(--ease-out);
+}
+.calendario__nav:active { transform: scale(0.92); }
+.calendario__nav--ant .ico { transform: rotate(180deg); }
+.calendario__nav:disabled { opacity: 0.25; cursor: default; transform: none; }
+
+.calendario__grade {
+  width: 100%; table-layout: fixed;
+  /* 4px entre as semanas; dentro da semana a faixa segue sem emenda */
+  border-collapse: separate; border-spacing: 0 4px;
+}
+.calendario__grade th {
+  padding: 2px 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.75rem; font-weight: 500; text-align: center;
+}
+.calendario__grade td { padding: 0; text-align: center; }
+
+.dia {
+  position: relative;
+  display: grid; place-items: center;
+  width: 100%; height: 42px;
+  border: 0; border-radius: var(--raio);
+  background: none;
+  font-size: 0.9375rem; font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.dia:focus-visible { outline-offset: -2px; }
+.dia.is-hoje::after { /* pontinho embaixo = hoje */
+  content: ""; position: absolute; left: 50%; bottom: 6px;
+  width: 4px; height: 4px; margin-left: -2px; border-radius: 50%;
+  background: currentColor;
+}
+.dia[aria-disabled="true"] { color: rgba(11, 23, 42, 0.26); cursor: default; }
+.dia.is-inicio,
+.dia.is-fim { background: var(--azul); color: var(--branco); font-weight: 600; }
+.dia.is-inicio:focus-visible,
+.dia.is-fim:focus-visible { outline-color: var(--branco); outline-offset: -4px; }
+.dia.is-fim-previa { box-shadow: inset 0 0 0 1.5px var(--azul); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  .dia:not([aria-disabled="true"]):not(.is-inicio):not(.is-fim):not(.is-fim-previa):hover {
+    box-shadow: inset 0 0 0 1px var(--azul);
+  }
+  .calendario__nav:not(:disabled):hover { background: var(--areia); }
+}
+
+/* Faixa da estadia: contínua de um dia ao outro dentro da semana */
+.calendario__grade td.is-faixa { background: var(--faixa); }
+.calendario__grade td.is-faixa-inicio { background: linear-gradient(90deg, transparent 50%, var(--faixa) 50%); }
+.calendario__grade td.is-faixa-fim { background: linear-gradient(90deg, var(--faixa) 50%, transparent 50%); }
+/* Enquanto escolhe a saída a faixa é só prévia: tom mais claro */
+.calendario__grade.is-previa { --faixa: #F0F3F8; }
+
+.calendario__rodape {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px;
+  margin-top: 2px; padding: 4px 0 0 4px;
+  border-top: 1px solid var(--linha);
+}
+.calendario__dica {
+  flex: 1 1 170px; padding-block: 8px;
+  color: var(--tinta-suave); font-size: var(--t-pequeno); line-height: 1.4;
+}
+.calendario__acoes { display: flex; margin-right: -4px; }
+.calendario__acao {
+  min-height: 44px; padding: 0 10px;
+  border: 0; border-radius: var(--raio); background: none; cursor: pointer;
+  font-size: 0.9375rem; font-weight: 500;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+  text-decoration-color: var(--linha-forte);
+}
+.calendario__acao--forte { font-weight: 600; text-decoration: none; }
+.calendario__acao[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .calendario__acao:not([aria-disabled="true"]):hover { background: var(--areia); }
+}
+
+/* Hóspedes: − número + */
+.hospedes {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 64px; padding: 8px 10px 8px 16px;
+  border: 1px solid var(--linha-forte); border-radius: var(--raio);
+}
+.hospedes__texto { display: grid; gap: 3px; }
+.hospedes__max { color: var(--tinta-suave); font-size: 0.875rem; }
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper__btn {
+  display: grid; place-items: center; width: 40px; height: 40px;
+  border: 1px solid var(--linha-forte); border-radius: 50%;
+  background: var(--branco); color: var(--azul); cursor: pointer;
+  transition: border-color 160ms ease, opacity 160ms ease, transform 160ms var(--ease-out);
+}
+.stepper__btn .ico { width: 18px; height: 18px; }
+.stepper__btn:active { transform: scale(0.92); }
+.stepper__btn[aria-disabled="true"] { opacity: 0.3; cursor: default; transform: none; }
+.stepper__valor {
+  min-width: 32px; text-align: center;
+  font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .stepper__btn:not([aria-disabled="true"]):hover { border-color: var(--azul); }
+}
+
 .pedido__nota { color: var(--tinta-suave); font-size: var(--t-pequeno); text-align: center; }
 
 
@@ -846,7 +1078,8 @@ html.carregando { overflow: hidden; }
 @media (max-width: 960px) {
   .local { grid-template-columns: 1fr; }
   .local__texto { order: 2; }
-  .ficha__caixa { grid-template-columns: 1fr; grid-template-rows: none; overflow-y: auto; overscroll-behavior: contain; }
+  .mapa { position: relative; top: auto; }
+  .ficha__caixa { height: auto; grid-template-columns: 1fr; grid-template-rows: none; overflow-y: auto; overscroll-behavior: contain; }
   .galeria { aspect-ratio: 4 / 3; min-height: 0; }
   .ficha__info { overflow: visible; }
 }
@@ -920,6 +1153,9 @@ html.carregando { overflow: hidden; }
   .card__acoes .btn { width: 100%; }
   .card__acoes .link-seta { margin-inline: auto; }
   .comodidades { grid-template-columns: 1fr; }
+  .refs-ficha { grid-template-columns: 1fr; }
+  .local__refs { padding-left: 0; }
+  .mapa__moldura { aspect-ratio: 1 / 1; }
   .fecho .btn { width: 100%; }
 
   /* Ficha vira gaveta que sobe de baixo (curva de gaveta iOS) */
@@ -932,10 +1168,18 @@ html.carregando { overflow: hidden; }
   .ficha.is-aberta { transform: none; }
   .ficha__caixa { max-height: 92dvh; }
   .pedido { padding-bottom: env(safe-area-inset-bottom); }
+  .calendario { padding-inline: 6px; }
+  .dia { height: 44px; }
+  .datas__campo { padding-inline: 12px; }
+  .stepper__btn { width: 44px; height: 44px; }
 }
 
 /* Telas bem estreitas: "Hóspedes" sobe para uma linha própria,
    e as 4 opções ficam com a largura toda (cabe "Todos" inteiro). */
+@media (max-width: 420px) {
+  .video__selo { display: none; }
+}
+
 @media (max-width: 374px) {
   .filtro { flex-wrap: wrap; }
   .filtro__rotulo { flex-basis: 100%; padding: 6px 8px 4px; }
@@ -960,4 +1204,7 @@ html.carregando { overflow: hidden; }
   .ficha, .ficha.is-aberta, .barra-celular, .menu { transform: none !important; }
   .card__foto img, .card__foto .foto-vazia, .ico--seta { transition: none; transform: none !important; }
   .galeria__trilho { scroll-behavior: auto; }
+  .local__seta, .ref { transition: none; }
+  .calendario { transform: none !important; transition: opacity 120ms ease; }
+  .dia, .stepper__btn, .calendario__nav { transition: none; }
 }

@@ -1,7 +1,6 @@
 # Bossa Leblon — Landing page
 
-Site estático (HTML + CSS + JS puro, sem bibliotecas). Abre direto no navegador
-e pode ir para qualquer hospedagem (Hostinger, Netlify, Vercel, GitHub Pages…).
+Site estático (HTML + CSS + JS puro, sem bibliotecas). 
 
 ## Estrutura
 
